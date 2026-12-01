@@ -20,6 +20,7 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * How the things a bed is built from look: each leaf, plant or clutter block's own texture and
@@ -83,6 +84,41 @@ public final class Looks {
             Item item = id == null ? Items.STICK : BuiltInRegistries.ITEM.get(id);
             return Minecraft.getInstance().getItemRenderer().getModel(new ItemStack(item), null, null, 0).getParticleIcon();
         });
+    }
+
+    /** A texture and the colour it's drawn in. */
+    public record Look(Tex tex, int tint) {
+    }
+
+    /**
+     * How the block is actually drawn at this spot: the texture and tint of its model's own top face,
+     * with the model data a placed block would get there (so seasonal models such as Ecliptic
+     * Seasons' are followed), coloured only if that face is tinted, through the face's tint index.
+     */
+    public static Look look(Block b, BlockAndTintGetter level, BlockPos pos) {
+        BlockState s = b.defaultBlockState();
+        BakedModel m = model(s);
+        ModelData data;
+        try {
+            data = m.getModelData(level, pos, s, ModelData.EMPTY);
+        } catch (RuntimeException e) {
+            data = ModelData.EMPTY;
+        }
+        BakedQuad quad = null;
+        for (Direction d : new Direction[]{Direction.UP, null, Direction.NORTH}) {
+            List<BakedQuad> qs = m.getQuads(s, d, RandomSource.create(42), data, null);
+            if (!qs.isEmpty()) {
+                quad = qs.get(0);
+                break;
+            }
+        }
+        if (quad == null) return new Look(Tex.of(m.getParticleIcon(data)), tint(b, level, pos));
+        int tint = 0xFFFFFF;
+        if (quad.isTinted()) {
+            int c = Minecraft.getInstance().getBlockColors().getColor(s, level, pos, quad.getTintIndex());
+            tint = c == -1 ? 0xFFFFFF : c & 0xFFFFFF;
+        }
+        return new Look(Tex.of(quad.getSprite()), tint);
     }
 
     /** The block's tint at this spot (leaves and grass follow the biome and season), or white. */

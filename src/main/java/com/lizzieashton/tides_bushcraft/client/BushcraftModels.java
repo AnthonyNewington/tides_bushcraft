@@ -45,16 +45,18 @@ public final class BushcraftModels {
             l.wear = be.wear;
             l.wet = be.wet;
             Block leafB = Looks.block(be.leafBlock, Blocks.OAK_LEAVES);
-            l.leaf = Looks.tex(leafB);
-            l.leafTint = weather(Looks.tint(leafB, level, pos), be.wear, be.wet);
+            Looks.Look leafLook = Looks.look(leafB, level, pos);
+            l.leaf = leafLook.tex();
+            l.leafTint = weather(leafLook.tint(), be.wear, be.wet);
             l.bark = Looks.bark(Looks.logFor(be.leafBlock));
             l.dry = Looks.tex(Blocks.OAK_LEAVES);
             l.wool = Looks.tex(Blocks.WHITE_WOOL);
             if (be.clutterBlock != null) {
                 Block c = Looks.block(be.clutterBlock, Blocks.AIR);
                 if (c != Blocks.AIR) {
-                    l.clutter = Looks.tex(c);
-                    l.clutterTint = Looks.darken(Looks.tint(c, level, pos), be.wet * .25F);
+                    Looks.Look cl = Looks.look(c, level, pos);
+                    l.clutter = cl.tex();
+                    l.clutterTint = Looks.darken(cl.tint(), be.wet * .25F);
                 }
             }
             l.topKind = be.topKind == null ? TopKind.LEAVES : be.topKind;
@@ -62,8 +64,9 @@ public final class BushcraftModels {
             l.topTint = l.leafTint;
             if (l.topKind == TopKind.FERNS || l.topKind == TopKind.GRASS) {
                 Block plant = Looks.block(be.topItem, l.topKind == TopKind.FERNS ? Blocks.FERN : Blocks.SHORT_GRASS);
-                l.plant = Looks.tex(plant).side();
-                l.plantTint = weather(Looks.tint(plant, level, pos), be.wear, be.wet);
+                Looks.Look pl = Looks.look(plant, level, pos);
+                l.plant = pl.tex().side();
+                l.plantTint = weather(pl.tint(), be.wear, be.wet);
                 l.plantBase = l.dry;
             } else if (l.topKind == TopKind.STRAW) {
                 l.straw = Looks.itemSprite(be.topItem);
@@ -71,14 +74,16 @@ public final class BushcraftModels {
                 l.strawBale = Looks.tex(bale);
             }
             Block shLeafB = be.shLeaf != null ? Looks.block(be.shLeaf, leafB) : leafB;
-            l.shLeaf = Looks.tex(shLeafB);
-            l.shLeafTint = weather(Looks.tint(shLeafB, level, pos), 0, 0);
+            Looks.Look sl = Looks.look(shLeafB, level, pos);
+            l.shLeaf = sl.tex();
+            l.shLeafTint = sl.tint();
             l.shBark = Looks.bark(Looks.logFor(be.shLeaf != null ? be.shLeaf : be.leafBlock));
             if (be.shClutter != null) {
                 Block c = Looks.block(be.shClutter, Blocks.AIR);
                 if (c != Blocks.AIR) {
-                    l.shClutter = Looks.tex(c);
-                    l.shClutterTint = Looks.tint(c, level, pos);
+                    Looks.Look cl = Looks.look(c, level, pos);
+                    l.shClutter = cl.tex();
+                    l.shClutterTint = cl.tint();
                 }
             }
             return l;

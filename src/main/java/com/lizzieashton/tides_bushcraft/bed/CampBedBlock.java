@@ -82,9 +82,8 @@ public class CampBedBlock extends BedBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
-        CampBedBlockEntity be = head(level, pos, state);
-        if (be == null || !be.use(player, stack, level.isClientSide)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        // building is sneak + right-click (see BushcraftEvents); a plain right-click, with or without an item, sleeps
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override

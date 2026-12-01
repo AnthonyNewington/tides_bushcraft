@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -35,15 +36,40 @@ public final class BushcraftEvents {
         return lso;
     }
 
-    /** Sneak and right-click the top of the ground with a stick to peg out a camp bed, facing away from you. */
+    /**
+     * All building is sneak + right-click:
+     * <ul>
+     * <li>on a camp bed, with sticks, leaves, clutter, string, a top or a hide: builds, tops up or upgrades it;</li>
+     * <li>on the ground next to a finished bed, with a stick: starts or builds its shelter;</li>
+     * <li>on the ground anywhere else, with a stick: pegs out a new camp bed facing away from you.</li>
+     * </ul>
+     */
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
-        if (!player.isShiftKeyDown() || !ModTags.isStick(stack) || event.getFace() != Direction.UP) return;
+        if (!player.isShiftKeyDown() || stack.isEmpty()) return;
         Level level = event.getLevel();
         BlockPos ground = event.getPos();
-        if (level.getBlockState(ground).getBlock() instanceof CampBedBlock) return;
+        BlockState clicked = level.getBlockState(ground);
+        if (clicked.getBlock() instanceof CampBedBlock) {
+            CampBedBlockEntity bed = CampBedBlock.head(level, ground, clicked);
+            if (bed == null) return;
+            if (bed.use(player, stack, level.isClientSide)) {
+                succeed(event, level);
+            } else if (ModTags.isMaterial(stack)) {
+                // not wanted yet (the action bar says what is): don't place the leaf block against the bed instead
+                event.setCanceled(true);
+                event.setCancellationResult(InteractionResult.FAIL);
+            }
+            return;
+        }
+        if (!ModTags.isStick(stack) || event.getFace() != Direction.UP) return;
+        CampBedBlockEntity near = finishedBedNear(level, ground.above());
+        if (near != null) {
+            if (near.stickBeside(player, stack, Vec3.atBottomCenterOf(ground.above()), level.isClientSide)) succeed(event, level);
+            return;
+        }
         Direction facing = player.getDirection();
         BlockPos foot = ground.above();
         BlockPos head = foot.relative(facing);
@@ -62,6 +88,32 @@ public final class BushcraftEvents {
         }
         if (!player.getAbilities().instabuild) stack.shrink(1);
         level.playSound(null, head, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
+    }
+
+    private static void succeed(PlayerInteractEvent.RightClickBlock event, Level level) {
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+    }
+
+    /**
+     * The finished bed a stick in the ground here belongs to. A shelter spreads up to 3 blocks
+     * from its bed (a click on a lean-to's roof lands on the ground under it), so beds with a
+     * shelter under way, then beds with a lean-to, are looked for that far; a new shelter needs
+     * the ground right beside the bed.
+     */
+    private static CampBedBlockEntity finishedBedNear(Level level, BlockPos pos) {
+        CampBedBlockEntity building = null, leanTo = null, beside = null;
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-3, -1, -3), pos.offset(3, 1, 3))) {
+            BlockState s = level.getBlockState(p);
+            if (!(s.getBlock() instanceof CampBedBlock)) continue;
+            CampBedBlockEntity be = CampBedBlock.head(level, p, s);
+            if (be == null || !be.isComplete()) continue;
+            boolean touching = Math.abs(p.getX() - pos.getX()) <= 1 && Math.abs(p.getZ() - pos.getZ()) <= 1 && p.getY() == pos.getY();
+            if (be.shelter != CampBedBlockEntity.Shelter.NONE && !be.shelterComplete()) building = be;
+            else if (be.shelter == CampBedBlockEntity.Shelter.LEAN_TO) leanTo = be;
+            else if (touching && be.shelter == CampBedBlockEntity.Shelter.NONE && beside == null) beside = be;
+        }
+        return building != null ? building : leanTo != null ? leanTo : beside;
     }
 
     private static boolean canPlace(Level level, BlockPos pos) {

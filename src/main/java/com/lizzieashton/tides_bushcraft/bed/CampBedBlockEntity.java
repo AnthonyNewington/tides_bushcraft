@@ -43,6 +43,8 @@ public class CampBedBlockEntity extends BlockEntity {
 
     public Kind kind = Kind.SITE;
     public int sticks, leaves, clutter, top, string;
+    /** A bough bed's leaves, set aside while it's rebuilt as a bushcraft bed; they go back on as its top. */
+    public int savedTop;
     /** The first leaf block used: the bed's look, and the bark its poles take. */
     public ResourceLocation leafBlock, clutterBlock, topItem;
     public TopKind topKind;
@@ -71,7 +73,8 @@ public class CampBedBlockEntity extends BlockEntity {
         return switch (kind) {
             case SITE -> false;
             case BOUGH -> leaves >= BOUGH_LEAVES;
-            case BUSHCRAFT, RAISED -> top >= TOP;
+            case BUSHCRAFT -> sticks >= BUSH_STICKS && clutter >= CLUTTER && top >= TOP;
+            case RAISED -> string >= RAISED_STRING && sticks >= RAISED_STICKS && clutter >= CLUTTER && top >= TOP;
         };
     }
 
@@ -182,7 +185,17 @@ public class CampBedBlockEntity extends BlockEntity {
         }
         if (clutter < CLUTTER) {
             if (!ModTags.isClutter(stack)) return false;
-            if (!simulate) { if (clutterBlock == null) clutterBlock = blockId(stack); clutter++; }
+            if (!simulate) {
+                if (clutterBlock == null) clutterBlock = blockId(stack);
+                clutter++;
+                // the bough bed's leaves go back on top
+                if (clutter >= CLUTTER && savedTop > 0) {
+                    top = Math.min(TOP, savedTop);
+                    topKind = TopKind.LEAVES;
+                    if (topItem == null) topItem = leafBlock;
+                    savedTop = 0;
+                }
+            }
             return true;
         }
         TopKind k = ModTags.topKind(stack);
@@ -222,13 +235,37 @@ public class CampBedBlockEntity extends BlockEntity {
             }
             return true;
         }
-        if (shelter == Shelter.NONE && ModTags.isStick(stack)) {
+        // upgrades: a bough bed becomes a bushcraft bed (sticks), a bushcraft bed a raised one (string)
+        if (kind == Kind.BOUGH && ModTags.isStick(stack)) {
             if (!simulate) {
-                startShelter(player);
-                shSticks = 1;
+                kind = Kind.BUSHCRAFT;
+                savedTop = Math.min(TOP, leaves);
+                leaves = 0;
+                wear = 0;
+                sticks++;
                 consume(player, stack);
                 player.displayClientMessage(progress(), true);
                 changed(SoundEvents.WOOD_PLACE);
+            }
+            return true;
+        }
+        // sticks on a bed under a finished lean-to build it up into a debris hut
+        if (shelter == Shelter.LEAN_TO && shelterComplete() && ModTags.isStick(stack)) {
+            if (!simulate) {
+                toHut(alongAcross(player.position())[0]);
+                consume(player, stack);
+                player.displayClientMessage(progress(), true);
+                changed(SoundEvents.WOOD_PLACE);
+            }
+            return true;
+        }
+        if (kind == Kind.BUSHCRAFT && ModTags.isString(stack)) {
+            if (!simulate) {
+                kind = Kind.RAISED;
+                string = 1;
+                consume(player, stack);
+                player.displayClientMessage(progress(), true);
+                changed(SoundEvents.WOOL_PLACE);
             }
             return true;
         }
@@ -236,23 +273,49 @@ public class CampBedBlockEntity extends BlockEntity {
     }
 
     /**
-     * Standing beside the bed starts a lean-to with its back to you; standing at an end starts a
-     * debris hut that opens toward you.
+     * A stick pushed into the ground next to this finished bed: beside it starts a lean-to with its
+     * back on that side; at an end starts a debris hut opening there, or turns a finished lean-to
+     * into one (its sticks and leaves count towards the hut). With a shelter under way, the stick
+     * goes onto it.
      */
-    private void startShelter(Player player) {
+    public boolean stickBeside(Player player, ItemStack stack, Vec3 at, boolean simulate) {
+        if (!ModTags.isStick(stack) || !isComplete()) return false;
+        if (shelter != Shelter.NONE && !shelterComplete()) return addToShelter(player, stack, simulate);
+        double[] ac = alongAcross(at);
+        boolean atEnd = Math.abs(ac[0]) > Math.abs(ac[1]);
+        if (shelter == Shelter.NONE) {
+            if (!simulate) {
+                shelter = atEnd ? Shelter.DEBRIS_HUT : Shelter.LEAN_TO;
+                shSide = (atEnd ? ac[0] : ac[1]) >= 0 ? 1 : -1;
+                shSticks = 1;
+            }
+        } else if (shelter == Shelter.LEAN_TO && shelterComplete()) {
+            if (!simulate) toHut(ac[0]);
+        } else {
+            return false;
+        }
+        if (!simulate) {
+            consume(player, stack);
+            player.displayClientMessage(progress(), true);
+            changed(SoundEvents.WOOD_PLACE);
+        }
+        return true;
+    }
+
+    /** A finished lean-to becomes a debris hut, opening at the end nearer {@code along}; its sticks and leaves count. */
+    private void toHut(double along) {
+        shelter = Shelter.DEBRIS_HUT;
+        shSide = along >= 0 ? 1 : -1;
+        shSticks++;
+    }
+
+    /** How far a point is along the bed (towards the head) and across it (towards its clockwise side). */
+    private double[] alongAcross(Vec3 at) {
         Direction facing = getBlockState().getValue(CampBedBlock.FACING);
         Vec3 center = Vec3.atBottomCenterOf(worldPosition).subtract(facing.getStepX() * 0.5, 0, facing.getStepZ() * 0.5);
-        Vec3 v = player.position().subtract(center);
-        double along = v.x * facing.getStepX() + v.z * facing.getStepZ();
+        Vec3 v = at.subtract(center);
         Direction side = facing.getClockWise();
-        double across = v.x * side.getStepX() + v.z * side.getStepZ();
-        if (Math.abs(along) > Math.abs(across)) {
-            shelter = Shelter.DEBRIS_HUT;
-            shSide = along > 0 ? 1 : -1;
-        } else {
-            shelter = Shelter.LEAN_TO;
-            shSide = across > 0 ? 1 : -1;
-        }
+        return new double[]{v.x * facing.getStepX() + v.z * facing.getStepZ(), v.x * side.getStepX() + v.z * side.getStepZ()};
     }
 
     private boolean addToShelter(Player player, ItemStack stack, boolean simulate) {
@@ -443,6 +506,7 @@ public class CampBedBlockEntity extends BlockEntity {
         tag.putInt("clutter", clutter);
         tag.putInt("top", top);
         tag.putInt("string", string);
+        tag.putInt("saved_top", savedTop);
         putId(tag, "leaf", leafBlock);
         putId(tag, "clutter_block", clutterBlock);
         putId(tag, "top_item", topItem);
@@ -469,6 +533,7 @@ public class CampBedBlockEntity extends BlockEntity {
         clutter = tag.getInt("clutter");
         top = tag.getInt("top");
         string = tag.getInt("string");
+        savedTop = tag.getInt("saved_top");
         leafBlock = getId(tag, "leaf");
         clutterBlock = getId(tag, "clutter_block");
         topItem = getId(tag, "top_item");

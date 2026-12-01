@@ -39,6 +39,11 @@ public final class ModTags {
         return s.is(HIDES);
     }
 
+    /** Anything the builds take. */
+    public static boolean isMaterial(ItemStack s) {
+        return isStick(s) || isString(s) || isClutter(s) || isHide(s) || topKind(s) != null;
+    }
+
     /** What a bed's top layer is made of, or null if the item can't top a bed. */
     public static TopKind topKind(ItemStack s) {
         if (isLeaves(s)) return TopKind.LEAVES;
