@@ -1,0 +1,80 @@
+{
+  "values": [
+    {
+      "id": "leatherworks:rawhide_boar",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_camel",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_cow",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_deer",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_donkey",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_fox",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_goat",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_hoglin",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_horse",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_llama",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_mooshroom",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_mule",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_panda",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_pig",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_polarbear",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_ravager",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_sheep",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_snow_fox",
+      "required": false
+    },
+    {
+      "id": "leatherworks:rawhide_wolf",
+      "required": false
+    }
+  ]
+}

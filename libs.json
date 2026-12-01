@@ -1,0 +1,13 @@
+{
+  "_about": "Jars this mod compiles against, as the pack ships them. Written by the pack repo's tools/mod_libs.py; fetch with `python fetch_libs.py`.",
+  "libs": [
+    {
+      "name": "Legendary Survival Overhaul",
+      "mod_id": "legendarysurvivaloverhaul",
+      "file_name": "legendarysurvivaloverhaul-1.21.1-2.4.7.2.jar",
+      "download_url": "https://edge.forgecdn.net/files/8597/620/legendarysurvivaloverhaul-1.21.1-2.4.7.2.jar",
+      "sha1": "4b81bd13ba47f378d43829565cd0418165a15e7f",
+      "file_length": 3916894
+    }
+  ]
+}

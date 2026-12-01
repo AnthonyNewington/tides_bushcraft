@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="Lizzie Ashton"
+description='''
+Bushcraft beds and stick-and-leaf shelters, built by hand in the world from sticks, leaves, leaf clutter, ferns, grass, straw and string, for the Tides of Calm pack.
+'''
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# Bed warmth feeds Legendary Survival Overhaul's body temperature when it's installed.
+[[dependencies.${mod_id}]]
+    modId="legendarysurvivaloverhaul"
+    type="optional"
+    versionRange="[2.4,)"
+    ordering="AFTER"
+    side="BOTH"

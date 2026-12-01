@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "tides_bushcraft:block/camp_bed"
+      }
+    }
+  ]
+}
