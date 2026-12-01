@@ -108,9 +108,9 @@ public class CampBedBlockEntity extends BlockEntity {
 
     private float lifeDays() {
         return switch (kind) {
-            case BOUGH -> 3;
-            case BUSHCRAFT -> 6;
-            default -> 8;
+            case BOUGH -> 1;
+            case BUSHCRAFT -> 2;
+            default -> 3;
         };
     }
 

@@ -14,7 +14,7 @@ Sneak and right-click the ground with a stick to peg out a camp bed (it faces aw
 
 - **Hide cover:** right-click a finished bed with a Leather Works rawhide; sneak-click with an empty hand to take it back.
 - Beds never set your spawn.
-- Leaves wear out over days (a bough bed decomposes). Add fresh leaves to top it up.
+- Leaves wear out in days (bough 1, bushcraft 2, raised 3; twice as fast wet; a bough bed decomposes). Add fresh leaves to top it up.
 - Rain soaks a bed with nothing over it, and a wet bed is colder. A lit campfire within 5 blocks helps it dry and adds warmth.
 - With Legendary Survival Overhaul, a bed's warmth adds to body temperature while you lie in it, and you wake as warm or cold as the night was.
 
