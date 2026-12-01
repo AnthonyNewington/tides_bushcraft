@@ -104,21 +104,33 @@ public final class Looks {
         } catch (RuntimeException e) {
             data = ModelData.EMPTY;
         }
-        BakedQuad quad = null;
+        List<BakedQuad> faces = List.of();
         for (Direction d : new Direction[]{Direction.UP, null, Direction.NORTH}) {
             List<BakedQuad> qs = m.getQuads(s, d, RandomSource.create(42), data, null);
             if (!qs.isEmpty()) {
-                quad = qs.get(0);
+                faces = qs;
                 break;
             }
         }
-        if (quad == null) return new Look(Tex.of(m.getParticleIcon(data)), tint(b, level, pos));
-        int tint = 0xFFFFFF;
-        if (quad.isTinted()) {
-            int c = Minecraft.getInstance().getBlockColors().getColor(s, level, pos, quad.getTintIndex());
-            tint = c == -1 ? 0xFFFFFF : c & 0xFFFFFF;
+        if (faces.isEmpty()) return new Look(Tex.of(m.getParticleIcon(data)), tint(b, level, pos));
+        java.util.ArrayList<Look> layers = new java.util.ArrayList<>();
+        for (BakedQuad quad : faces) {
+            int color = 0xFFFFFF;
+            if (quad.isTinted()) {
+                int c = Minecraft.getInstance().getBlockColors().getColor(s, level, pos, quad.getTintIndex());
+                color = c == -1 ? 0xFFFFFF : c & 0xFFFFFF;
+            }
+            Look layer = new Look(Tex.of(quad.getSprite()), color);
+            if (!layers.contains(layer)) layers.add(layer);
         }
-        return new Look(Tex.of(quad.getSprite()), tint);
+        Look base = layers.get(0);
+        return new Look(new Tex(base.tex().side(), base.tex().end(), List.copyOf(layers.subList(1, layers.size()))), base.tint());
+    }
+
+    public static Look foliage(ResourceLocation id, BlockAndTintGetter level, BlockPos pos) {
+        if (id != null && id.equals(com.lizzieashton.tides_bushcraft.TidesBushcraft.id("leaf_litter")))
+            return new Look(tex(Blocks.OAK_LEAVES), 0x987044);
+        return look(block(id, Blocks.OAK_LEAVES), level, pos);
     }
 
     /** The block's tint at this spot (leaves and grass follow the biome and season), or white. */

@@ -32,3 +32,17 @@ Bushcraft beds and stick-and-leaf shelters, built by hand in the world from stic
     versionRange="[2.4,)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="project_atmosphere_extended"
+    type="optional"
+    versionRange="[0.28.1,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="rustling_leaves"
+    type="optional"
+    versionRange="[2.8.1,)"
+    ordering="AFTER"
+    side="CLIENT"

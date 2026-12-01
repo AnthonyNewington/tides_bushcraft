@@ -18,11 +18,15 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Tides of Bushcraft: camp beds and stick-and-leaf shelters, built by hand in the world.
- * The mod adds no items. Every bed and shelter is one block entity that records what went into it.
+ * Collected leaf litter supplies bedding and compost. Each bed records its construction materials.
  */
 @Mod(TidesBushcraft.MODID)
 public class TidesBushcraft {
     public static final String MODID = "tides_bushcraft";
+
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> LEAF_LITTER =
+            ITEMS.registerSimpleItem("leaf_litter");
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
@@ -42,6 +46,7 @@ public class TidesBushcraft {
             BLOCK_ENTITIES.register("camp_bed", () -> BlockEntityType.Builder.of(CampBedBlockEntity::new, CAMP_BED.get()).build(null));
 
     public TidesBushcraft(IEventBus modBus) {
+        ITEMS.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         NeoForge.EVENT_BUS.register(BushcraftEvents.class);

@@ -190,3 +190,14 @@ idea {
         downloadJavadoc = true
     }
 }
+
+// The decay model is pure Java; exercise survival balancing without starting Minecraft.
+tasks.register('verifyShelterWeather', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.lizzieashton.tides_bushcraft.bed.ShelterConditionTest'
+}
+tasks.named('check') { dependsOn 'verifyShelterWeather' }
+
+// Tests here use the standalone runner above, rather than a JUnit engine.
+tasks.named('test') { failOnNoDiscoveredTests = false }

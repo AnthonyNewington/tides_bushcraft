@@ -31,6 +31,10 @@ public final class ModTags {
         return s.is(ItemTags.LEAVES);
     }
 
+    public static boolean isFoliage(ItemStack s) {
+        return isLeaves(s) || isClutter(s);
+    }
+
     public static boolean isClutter(ItemStack s) {
         return s.is(LEAF_CLUTTER);
     }
@@ -46,7 +50,7 @@ public final class ModTags {
 
     /** What a bed's top layer is made of, or null if the item can't top a bed. */
     public static TopKind topKind(ItemStack s) {
-        if (isLeaves(s)) return TopKind.LEAVES;
+        if (isFoliage(s)) return TopKind.LEAVES;
         if (s.is(FERNS)) return TopKind.FERNS;
         if (s.is(GRASS)) return TopKind.GRASS;
         if (s.is(STRAW)) return TopKind.STRAW;

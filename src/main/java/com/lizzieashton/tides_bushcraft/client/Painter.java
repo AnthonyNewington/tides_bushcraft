@@ -17,13 +17,21 @@ import org.joml.Vector3f;
  */
 public final class Painter {
     /** A texture for the sides and, for logs, the ends. */
-    public record Tex(TextureAtlasSprite side, TextureAtlasSprite end) {
+    public record Tex(TextureAtlasSprite side, TextureAtlasSprite end, java.util.List<Looks.Look> overlays) {
+        public Tex(TextureAtlasSprite side, TextureAtlasSprite end) {
+            this(side, end, java.util.List.of());
+        }
+        public java.util.List<Looks.Look> overlays() {
+            // Cached textures created before a live class swap have no new field value yet.
+            return overlays == null ? java.util.List.of() : overlays;
+        }
+
         public static Tex of(TextureAtlasSprite s) {
             return new Tex(s, s);
         }
     }
 
-    public static final int GROUPS = 8;
+    public static final int GROUPS = 11;
     // +x -x +y -y +z -z
     private static final float[] SHADE = {0.6F, 0.6F, 1F, 0.5F, 0.8F, 0.8F};
     private static final int[][] FACES = {{0, 1}, {0, -1}, {1, 1}, {1, -1}, {2, 1}, {2, -1}};
@@ -189,6 +197,14 @@ public final class Painter {
     private void rawBox(float x0, float y0, float z0, float x1, float y1, float z1, Tex t, int tint, char axis) {
         float[] mn = {x0, y0, z0}, mx = {x1, y1, z1};
         int ga = axis == 'x' ? 0 : axis == 'z' ? 2 : 1;
+        // Multipart foliage has separate, often untinted blossom faces. Draw them just above
+        // the base faces so they retain their own colours and cannot z-fight with the leaves.
+        int layerIndex = 0;
+        for (Looks.Look layer : t.overlays()) {
+            float offset = .006F * ++layerIndex;
+            rawBox(x0 - offset, y0 - offset, z0 - offset, x1 + offset, y1 + offset, z1 + offset,
+                    layer.tex(), layer.tint(), axis);
+        }
         for (int f = 0; f < 6; f++) {
             int na = FACES[f][0], s = FACES[f][1];
             boolean end = na == ga;

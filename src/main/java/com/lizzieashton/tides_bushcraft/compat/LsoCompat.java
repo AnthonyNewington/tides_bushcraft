@@ -23,6 +23,11 @@ public final class LsoCompat {
         TemperatureUtil.addTemperatureModifier(player, warmth, BED);
     }
 
+    public static void setTentWarmth(Player player, boolean covered) {
+        float warmth = covered ? Math.max(0, Math.min(4, COMFORTABLE - TemperatureUtil.getWorldTemperature(player.level(), player.blockPosition()))) : 0;
+        TemperatureUtil.addTemperatureModifier(player, warmth, UUID.fromString("b2ac5ca4-d739-4910-8e49-e677598a1ad3"));
+    }
+
     /**
      * The night is skipped in an instant, so set body temperature to what a night in this bed
      * would leave you at: the world's temperature at the bed plus the bed's warmth. A cold bed
