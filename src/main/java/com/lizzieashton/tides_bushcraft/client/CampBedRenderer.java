@@ -38,16 +38,9 @@ public class CampBedRenderer implements BlockEntityRenderer<CampBedBlockEntity> 
         for (boolean counting : new boolean[]{true, false}) {
             p.begin(counting);
             BushcraftModels.bed(p, be, looks);
-            if (be.shelter == Shelter.LEAN_TO) {
-                BushcraftModels.leanTo(p, looks, be.shSide);
-            } else if (be.shelter == Shelter.DEBRIS_HUT) {
-                ps.pushPose();
-                if (be.shSide < 0) BushcraftModels.turnToFoot(ps);
-                BushcraftModels.debrisHut(p, looks);
-                ps.popPose();
-            }
+            if (be.shelter != Shelter.NONE) BushcraftModels.shelter(p, looks, be);
         }
-        if (be.hideItem != null && be.isComplete()) {
+        if (be.hideItem != null && (be.isComplete() || be.boughMattress || be.top > 0)) {
             BushcraftModels.hide(ps, buffers.getBuffer(RenderType.entityCutoutNoCull(Pelts.texture(be.hideItem))), light, BushcraftModels.hideTop(be));
         }
         ps.popPose();
@@ -65,12 +58,19 @@ public class CampBedRenderer implements BlockEntityRenderer<CampBedBlockEntity> 
                 f[BushcraftModels.G_FRAME] = be.sticks / (float) (raised ? CampBedBlockEntity.RAISED_STICKS : CampBedBlockEntity.BUSH_STICKS);
                 f[BushcraftModels.G_STRING] = be.string / (float) CampBedBlockEntity.RAISED_STRING;
                 f[BushcraftModels.G_CLUTTER] = be.clutter / (float) CampBedBlockEntity.CLUTTER;
-                f[BushcraftModels.G_TOP] = be.top / (float) CampBedBlockEntity.TOP;
+                f[BushcraftModels.G_TOP] = Math.max(be.top, be.savedTop) / (float) CampBedBlockEntity.TOP;
             }
         }
         if (be.shelter != Shelter.NONE) {
-            f[BushcraftModels.G_SH_FRAME] = Math.min(1, be.shSticks / (float) be.shelterSticksNeeded());
-            f[BushcraftModels.G_SH_COVER] = Math.min(1, be.shCover / (float) be.shelterCoverNeeded());
+            f[BushcraftModels.G_SH_FRAME] = Math.min(1, be.shSticks / (float) CampBedBlockEntity.LEAN_STICKS);
+            f[BushcraftModels.G_SH_COVER] = Math.min(1, be.shCover / (float) CampBedBlockEntity.LEAN_COVER);
+            f[8] = Math.clamp((be.shSticks - CampBedBlockEntity.LEAN_STICKS) / 6F, 0F, 1F);
+            f[9] = Math.clamp((be.shCover - CampBedBlockEntity.LEAN_COVER) / 8F, 0F, 1F);
+            f[BushcraftModels.G_SH_COVER] *= be.condition().cover();
+            f[9] *= be.condition().cover();
+            f[BushcraftModels.G_SH_FRAME] *= .4F + .6F * be.condition().strength();
+            f[8] *= .4F + .6F * be.condition().strength();
+            f[10] = Math.min(1F, be.shString / (float) be.shelterStringNeeded());
         }
     }
 

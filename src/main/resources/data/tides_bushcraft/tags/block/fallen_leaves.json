@@ -1,0 +1,24 @@
+{
+  "values": [
+    {
+      "id": "regions_unexplored:maple_leaf_litter",
+      "required": false
+    },
+    {
+      "id": "regions_unexplored:orange_maple_leaf_litter",
+      "required": false
+    },
+    {
+      "id": "regions_unexplored:red_maple_leaf_litter",
+      "required": false
+    },
+    {
+      "id": "regions_unexplored:silver_birch_leaf_litter",
+      "required": false
+    },
+    {
+      "id": "regions_unexplored:enchanted_birch_leaf_litter",
+      "required": false
+    }
+  ]
+}

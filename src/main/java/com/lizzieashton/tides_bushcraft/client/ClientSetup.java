@@ -18,6 +18,11 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(TidesBushcraft.CAMP_BED_BE.get(), CampBedRenderer::new);
     }
 
+    @SubscribeEvent
+    public static void itemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tint) -> 0xFF987044, TidesBushcraft.LEAF_LITTER.get());
+    }
+
     /** Textures change on a resource reload: forget the cached sprites and pelts. */
     @SubscribeEvent
     public static void reload(RegisterClientReloadListenersEvent event) {

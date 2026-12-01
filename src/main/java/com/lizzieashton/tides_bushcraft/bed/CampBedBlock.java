@@ -63,6 +63,13 @@ public class CampBedBlock extends BedBlock {
     }
 
     @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (state.getValue(PART) == BedPart.HEAD && random.nextInt(12) == 0
+                && level.getBlockEntity(pos) instanceof CampBedBlockEntity bed)
+            com.lizzieashton.tides_bushcraft.client.ShelterLeaves.fall(bed, random);
+    }
+
+    @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
@@ -99,6 +106,10 @@ public class CampBedBlock extends BedBlock {
         }
         if (!be.isComplete()) {
             player.displayClientMessage(be.progress(), true);
+            return InteractionResult.CONSUME;
+        }
+        if (be.beddingNeeded > 0) {
+            player.displayClientMessage(Component.literal("Add leaves: " + be.beddingNeeded + " needed"), true);
             return InteractionResult.CONSUME;
         }
         if (level.getBlockState(headPos).getValue(OCCUPIED)) {

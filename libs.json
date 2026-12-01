@@ -8,6 +8,22 @@
       "download_url": "https://edge.forgecdn.net/files/8597/620/legendarysurvivaloverhaul-1.21.1-2.4.7.2.jar",
       "sha1": "4b81bd13ba47f378d43829565cd0418165a15e7f",
       "file_length": 3916894
+    },
+    {
+      "name": "Project Atmosphere Extended",
+      "mod_id": "project_atmosphere_extended",
+      "file_name": "project_atmosphere_extended-0.28.1.jar",
+      "download_url": "https://github.com/AnthonyNewington/project_atmosphere_extended/releases/download/v0.28.1/project_atmosphere_extended-0.28.1.jar",
+      "sha1": "4fd211e39f274acffe17e4ed8c16df6cdb31a8e5",
+      "file_length": 1528513
+    },
+    {
+      "name": "Rustling Leaves",
+      "mod_id": "rustling_leaves",
+      "file_name": "rustling_leaves-neoforge-1.21.1-2.8.1.jar",
+      "download_url": "https://edge.forgecdn.net/files/9432/219/rustling_leaves-neoforge-1.21.1-2.8.1.jar",
+      "sha1": "325d1de49b4612831b7cf5accc09bb452beeb243",
+      "file_length": 623045
     }
   ]
 }

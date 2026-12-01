@@ -45,7 +45,7 @@ public final class BushcraftModels {
             l.wear = be.wear;
             l.wet = be.wet;
             Block leafB = Looks.block(be.leafBlock, Blocks.OAK_LEAVES);
-            Looks.Look leafLook = Looks.look(leafB, level, pos);
+            Looks.Look leafLook = Looks.foliage(be.leafBlock, level, pos);
             l.leaf = leafLook.tex();
             l.leafTint = weather(leafLook.tint(), be.wear, be.wet);
             l.bark = Looks.bark(Looks.logFor(be.leafBlock));
@@ -74,9 +74,9 @@ public final class BushcraftModels {
                 l.strawBale = Looks.tex(bale);
             }
             Block shLeafB = be.shLeaf != null ? Looks.block(be.shLeaf, leafB) : leafB;
-            Looks.Look sl = Looks.look(shLeafB, level, pos);
+            Looks.Look sl = Looks.foliage(be.shLeaf != null ? be.shLeaf : be.leafBlock, level, pos);
             l.shLeaf = sl.tex();
-            l.shLeafTint = sl.tint();
+            l.shLeafTint = weather(sl.tint(), be.condition().leafWear, be.condition().damp);
             l.shBark = Looks.bark(Looks.logFor(be.shLeaf != null ? be.shLeaf : be.leafBlock));
             if (be.shClutter != null) {
                 Block c = Looks.block(be.shClutter, Blocks.AIR);
@@ -104,8 +104,8 @@ public final class BushcraftModels {
                 pegs(p, l);
                 bough(p, l, be.wear >= 1, be.wear > .5F);
             }
-            case BUSHCRAFT -> bushcraft(p, l);
-            case RAISED -> raised(p, l);
+            case BUSHCRAFT -> bushcraft(p, l, be);
+            case RAISED -> raised(p, l, be);
         }
     }
 
@@ -142,7 +142,7 @@ public final class BushcraftModels {
         }
     }
 
-    private static void bushcraft(Painter p, Looks2 l) {
+    private static void bushcraft(Painter p, Looks2 l, CampBedBlockEntity be) {
         Tex w = l.bark;
         p.group(G_FRAME);
         p.pole(v(-1.5F, 1.1F, 3.4F), v(17.5F, 1.1F, 3), 2.2F, w);
@@ -156,7 +156,7 @@ public final class BushcraftModels {
             p.pole(v(x, 3.2F, z0), v(x + dx, 3.2F, z1), 2.1F, w);
         }
         clutter(p, l, 1.5F, 4.4F, .8F, 14.5F, 7.2F, 31.2F);
-        top(p, l, 1.5F, 14.5F, 1.5F, 30.5F, 7.2F);
+        mattress(p, l, be, 7.2F);
         p.group(G_TOP);
         for (int i = 0; i < 7; i++) {
             float z = 2 + p.rnd() * 28, sd = p.rnd() < .5F ? -1 : 1;
@@ -165,7 +165,7 @@ public final class BushcraftModels {
         }
     }
 
-    private static void raised(Painter p, Looks2 l) {
+    private static void raised(Painter p, Looks2 l, CampBedBlockEntity be) {
         Tex w = l.bark;
         float[][] legs = {{1.5F, 2}, {14.5F, 2}, {1.5F, 30}, {14.5F, 30}};
         p.group(G_FRAME);
@@ -188,7 +188,25 @@ public final class BushcraftModels {
         p.group(G_STRING);
         for (float[] c : legs) p.box(c[0] - 1.6F, 8.4F, c[1] - 1.4F, c[0] + 1.6F, 10.8F, c[1] + 1.4F, l.wool, 0xE2DBC4);
         clutter(p, l, 1, 12.4F, .5F, 15, 13.6F, 31.5F);
-        top(p, l, 1.5F, 14.5F, 1.5F, 30.5F, 13.6F);
+        mattress(p, l, be, 13.6F);
+    }
+
+    private static void mattress(Painter p, Looks2 l, CampBedBlockEntity be, float y) {
+        if (!be.boughMattress && be.savedTop == 0) {
+            top(p, l, 1.5F, 14.5F, 1.5F, 30.5F, y);
+            return;
+        }
+        float lift = mattressLift(be);
+        p.ps.pushPose();
+        p.ps.translate(0, lift, 0);
+        bough(p, l, be.wear >= 1, be.wear > .5F);
+        p.ps.popPose();
+    }
+
+    public static float mattressLift(CampBedBlockEntity be) {
+        return be.kind == Kind.RAISED
+                ? 7.2F + 6.4F * Math.clamp((be.sticks - 16) / 8F, 0F, 1F)
+                : 7.2F * Math.clamp((be.sticks - 4) / 12F, 0F, 1F);
     }
 
     /** Leaf clutter packed in: dry leaves with the clutter block's own fallen leaves on top, spilling over the sides. */
@@ -246,6 +264,7 @@ public final class BushcraftModels {
 
     /** Where a hide cover's middle lies, in pixels above the ground. */
     public static float hideTop(CampBedBlockEntity be) {
+        if (be.boughMattress && be.kind != Kind.BOUGH) return mattressLift(be) + (be.wear >= 1 ? 2.4F : 4.6F);
         return switch (be.kind) {
             case BOUGH -> be.wear >= 1 ? 2.4F : 4.6F;
             case BUSHCRAFT -> 10.6F;
@@ -306,86 +325,62 @@ public final class BushcraftModels {
 
     // ---- shelters ------------------------------------------------------------------------
 
-    /** Lean-to over the bed: ridge over the open front, roof sloping to the ground behind, back on side s. */
-    public static void leanTo(Painter p, Looks2 l, int s) {
-        Tex w = l.shBark;
-        float xf = 8 - s * 14, xg = 8 + s * 30, Y = 36;
+    /** A lean-to is exactly one half of the hut. Its ridge, poles and covering never move. */
+    public static void shelter(Painter p, Looks2 l, CampBedBlockEntity be) {
         p.group(G_SH_FRAME);
         for (float z : new float[]{-6, 38}) {
-            p.box(xf - 1.3F, 0, z - 1.3F, xf + 1.3F, 33, z + 1.3F, w, 0xFFFFFF);
-            p.pole(v(xf, 31, z), v(xf, 37, z - 2.3F), 1.2F, w);
-            p.pole(v(xf, 31, z), v(xf, 37, z + 2.3F), 1.2F, w);
+            p.pole(v(8, 0, z), v(8, 36, z), 2.2F, l.shBark);
+            p.pole(v(8, 32, z), v(5, 38, z), 1.2F, l.shBark);
+            p.pole(v(8, 32, z), v(11, 38, z), 1.2F, l.shBark);
         }
-        p.pole(v(xf, 34.6F, -10), v(xf, 34.2F, 42), 2.6F, w);
-        for (float z = -5; z <= 37; z += 3) {
-            float gx = xg + (p.rnd() - .5F) * 2, gz = z + (p.rnd() - .5F) * 2;
-            p.pole(v(xf + s * 1.8F, 34, z), v(gx, .6F, gz), 1.6F, w);
+        p.pole(v(8, 36, -10), v(8, 36, 42), 2.6F, l.shBark);
+        p.group(10);
+        for (float z : new float[]{-6, 38}) {
+            p.box(6.3F, 33, z - 1.8F, 9.7F, 36.5F, z + 1.8F, l.wool, 0xD7CBB2);
+            p.box(8 + be.shSide * 28 - 1.8F, .5F, z - 1.8F, 8 + be.shSide * 28 + 1.8F, 3, z + 1.8F, l.wool, 0xD7CBB2);
         }
-        p.group(G_SH_COVER);
-        float dx = xf - xg, len = (float) Math.sqrt(dx * dx + Y * Y);
-        float dirx = dx / len, diry = Y / len;
-        float nx = Y / len, ny = -dx / len;
-        if (ny < 0) {
-            nx = -nx;
-            ny = -ny;
-        }
-        for (int k = 0; k < 6; k++) {
-            float ka = k / 6F - .02F, kb = (k + 1) / 6F + .06F, o = 1.9F;
-            p.beam(v(xg + dx * ka + nx * o, Y * ka + ny * o, 16), v(xg + dx * kb + nx * o, Y * kb + ny * o, 16), 52, 2.6F, l.shLeaf, l.shLeafTint);
-        }
-        for (int i = 0; i < 26; i++) {
-            float k = p.rnd(), z = -9 + p.rnd() * 50, o = 3 + p.rnd() * 1.2F, h = 2 + p.rnd() * 2, bw = 4 + p.rnd() * 4;
-            float cx = xg + dx * k + nx * o, cy = Y * k + ny * o;
-            p.beam(v(cx - dirx * h, cy - diry * h, z), v(cx + dirx * h, cy + diry * h, z), bw, 2.2F, l.shLeaf, l.shLeafTint);
-        }
-        for (float z : new float[]{-10, 42}) {
-            for (int i = 0; i < 5; i++) {
-                float k = .1F + p.rnd() * .75F, x = xg + dx * k, y = Y * k;
-                p.box(x - 2, y - 1, z - 1.5F, x + 2, y + 2.5F, z + 1.5F, l.shLeaf, l.shLeafTint, 0, 0, .7F * s);
-            }
+        if (be.shelter == CampBedBlockEntity.Shelter.DEBRIS_HUT)
+            for (float z : new float[]{-6, 38})
+                p.box(8 - be.shSide * 28 - 1.8F, .5F, z - 1.8F, 8 - be.shSide * 28 + 1.8F, 3, z + 1.8F, l.wool, 0xD7CBB2);
+        roofHalf(p, l, be.shSide, G_SH_FRAME, G_SH_COVER);
+        if (be.shelter == CampBedBlockEntity.Shelter.DEBRIS_HUT) {
+            roofHalf(p, l, -be.shSide, 8, 9);
+
         }
     }
 
-    /** Debris hut over the bed, opening at the head (the renderer turns it round to open at the foot). */
-    public static void debrisHut(Painter p, Looks2 l) {
-        Tex w = l.shBark;
-        p.group(G_SH_FRAME);
-        p.pole(v(-8, 0, -5), v(13, 32, -4.8F), 2, w);
-        p.pole(v(24, 0, -4.8F), v(3, 32, -5), 2, w);
-        p.pole(v(8, 30, -5.8F), v(8, .8F, 50), 2.6F, w);
-        for (float zz = 3; zz <= 54; zz += 2.4F) {
-            float h = hutH(zz), wd = h * .85F + 5, z = zz - 6;
-            for (int sd : new int[]{-1, 1}) {
-                float jz = (p.rnd() - .5F) * 1.5F;
-                p.pole(v(8, h, z), v(8 + sd * wd, .6F, z + jz), 1.5F, w);
+    private static void roofHalf(Painter p, Looks2 l, int side, int frame, int cover) {
+        float edge = 8 + side * 30;
+        p.group(frame);
+        for (float z = -6; z <= 38; z += 4)
+            p.pole(v(8, 36, z), v(edge, .6F, z), 1.6F, l.shBark);
+        p.group(cover);
+        // Overlapping handfuls rather than ruler-straight, full-width roof strips.
+        // Seeded model randomness stays identical on both counting/render passes and each frame.
+        for (int row = 0; row < 7; row++) {
+            for (int patch = 0; patch < 7; patch++) {
+                float a = Math.max(0, (row - .22F - p.rnd() * .12F) / 7F);
+                float b = Math.min(1.08F, (row + 1.3F + p.rnd() * .18F) / 7F);
+                float z = -6 + patch * 7.4F + (p.rnd() - .5F) * 2.8F;
+                float thickness = 3 + p.rnd() * 3.5F;
+                float bulge = 1 + 2 * (float) Math.sin((a + b) * Math.PI / 2) + p.rnd() * 1.8F;
+                float width = 9 + p.rnd() * 3;
+                p.beam(v(8 + side * (30 * a + bulge * .5F), 38 - 36 * a + bulge, z),
+                        v(8 + side * (30 * b + bulge * .5F), Math.max(.8F, 38 - 36 * b + bulge), z + (p.rnd() - .5F)),
+                        width, thickness, l.shLeaf, l.shLeafTint);
             }
         }
-        p.group(G_SH_COVER);
-        for (float zz = 7; zz <= 56; zz += 3) {
-            float h = hutH(zz), wd = h * .85F + 5, z = zz - 6;
-            for (int sd : new int[]{-1, 1}) {
-                int c = p.pick(DRYS);
-                p.beam(v(8 + sd * (wd + 2), .5F, z), v(8, h + 2.2F, z), 4.4F, 4, l.dry, c);
-            }
+        // Loose tufts break up the ridge and eaves without obstructing the entrance.
+        for (int i = 0; i < 12; i++) {
+            float z = -8 + i * 4.5F + p.rnd() * 2;
+            float width = 3 + p.rnd() * 3, height = 2 + p.rnd() * 3;
+            float angle = (p.rnd() - .5F) * .5F;
+            p.box(8 - width / 2, 37, z, 8 + width / 2, 38 + height, z + 5,
+                    l.shLeaf, l.shLeafTint, 0, angle, angle * .4F);
+            float x = edge + side * (p.rnd() * 2);
+            p.box(x - 2, .2F, z, x + 2, 3 + height, z + 5,
+                    l.shLeaf, l.shLeafTint, 0, -angle, side * .25F);
         }
-        for (int i = 0; i < 60; i++) {
-            float zz = 6 + p.rnd() * 50, sd = p.rnd() < .5F ? -1 : 1, f = p.rnd() * .9F;
-            float h = hutH(zz), wd = h * .85F + 5, len = (float) Math.sqrt(wd * wd + h * h), nx = sd * h / len, ny = wd / len;
-            float cx = 8 + sd * wd * (1 - f) + nx * 3.2F, cy = h * f + ny * 3.2F, z = zz - 6;
-            boolean leaf = p.rnd() < .25F;
-            int c = p.pick(DRYS);
-            float rz = -sd * (float) Math.atan(h / wd);
-            p.lump(cx - 2.4F, cy - 1.6F, z - 2.4F, cx + 2.4F, cy + 1.6F, z + 2.4F, leaf ? l.shLeaf : l.dry, leaf ? l.shLeafTint : c,
-                    leaf ? null : l.shClutter, l.shClutterTint, rz);
-        }
-        for (float zz = 6; zz < 52; zz += 3.5F) {
-            float h = hutH(zz), z = zz - 6, ry = (p.rnd() - .5F) * .5F;
-            p.box(5.5F, h + 1, z - 2, 10.5F, h + 3.6F, z + 2, l.dry, p.pick(DRYS), 0, ry, 0);
-        }
-    }
-
-    private static float hutH(float z) {
-        return z < 40 ? 30 - z / 40 * 6 : 24 * (1 - (z - 40) / 16);
     }
 
     public static void turnToFoot(PoseStack ps) {

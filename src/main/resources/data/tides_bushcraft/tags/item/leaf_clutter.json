@@ -19,6 +19,7 @@
     {
       "id": "regions_unexplored:enchanted_birch_leaf_litter",
       "required": false
-    }
+    },
+    "tides_bushcraft:leaf_litter"
   ]
 }
